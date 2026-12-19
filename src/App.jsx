@@ -159,7 +159,7 @@ const MarkdownRenderer = ({ content }) => {
       
       // Combined regex to match links, bold, HTML italic tags, and markdown italic
       // Order matters: bold (**) before italic (*), links first
-      const combinedRegex = /(\[(.+?)\]\((https?:\/\/[^\s)]+)\))|(<i>(.+?)<\/i>)|(\*\*(.+?)\*\*)|(\*(.+?)\*)|(__(.+?)__)|(_(.+?)_)/g;
+      const combinedRegex = /(\[(.+?)\]\(((?:https?:\/\/|\/(?![\/\\]))[^\s)]+)\))|(<i>(.+?)<\/i>)|(\*\*(.+?)\*\*)|(\*(.+?)\*)|(__(.+?)__)|(_(.+?)_)/g;
       let match;
       
       while ((match = combinedRegex.exec(text)) !== null) {
@@ -169,17 +169,17 @@ const MarkdownRenderer = ({ content }) => {
         }
         
         if (match[1]) {
-          // Link match [text](url)
+          const [, , label, url] = match;
+          const key = `${baseKey}-link-${elementIdx++}`;
+          const className = "text-red-600 underline decoration-2 underline-offset-4 hover:text-black";
           parts.push(
-            <a
-              key={`${baseKey}-link-${elementIdx++}`}
-              href={match[3]}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-red-600 underline decoration-2 underline-offset-4 hover:text-black"
-            >
-              {match[2]}
-            </a>
+            url.startsWith('/') ? (
+              <Link key={key} to={url} className={className}>{label}</Link>
+            ) : (
+              <a key={key} href={url} target="_blank" rel="noopener noreferrer" className={className}>
+                {label}
+              </a>
+            )
           );
         } else if (match[4]) {
           // HTML italic tag <i>text</i>
@@ -492,10 +492,10 @@ const NavLink = ({ active, onClick, children }) => (
 );
 
 const SectionHeader = ({ title, number }) => (
-  <div className="flex items-center gap-6 mb-12">
-    <div className="bg-black text-white w-12 h-12 flex items-center justify-center font-mono text-lg font-bold">0{number}</div>
-    <h2 className="text-5xl font-bold tracking-tighter text-black uppercase">{title}</h2>
-    <div className="flex-grow h-1 bg-black ml-6"></div>
+  <div className="flex items-center gap-3 sm:gap-6 mb-12">
+    <div className="bg-black text-white w-12 h-12 shrink-0 flex items-center justify-center font-mono text-lg font-bold">0{number}</div>
+    <h2 className="text-3xl sm:text-5xl font-bold tracking-tighter text-black uppercase">{title}</h2>
+    <div className="hidden sm:block flex-grow h-1 bg-black ml-6"></div>
   </div>
 );
 
@@ -525,17 +525,16 @@ const getBlogBySlug = (slug) => {
 };
 
 const PublicationCard = ({ pub }) => {
+  const detailsUrl = pub.detailsFile ? `/publication/${getPublicationSlug(pub)}` : pub.links.html;
   const handleClick = () => {
-    if (pub.detailsFile) {
-      const slug = getPublicationSlug(pub);
-      window.open(`/publication/${slug}`, '_blank');
-    } else if (pub.links?.html) {
-      window.open(pub.links.html, '_blank');
-    }
+    if (detailsUrl) window.open(detailsUrl, '_blank', 'noopener,noreferrer');
   };
 
   return (
-    <div className="group relative border-t-4 border-black py-16 cursor-pointer transition-all duration-500 hover:bg-neutral-50" onClick={handleClick}>
+    <div className="group relative border-t-4 border-black pt-4 pb-16 cursor-pointer transition-all duration-500 hover:bg-neutral-50" onClick={handleClick}>
+        <div className="w-fit bg-red-600 text-white px-6 py-2 text-sm md:text-base font-black uppercase tracking-widest border-4 border-b-0 border-black">
+            {pub.abbr}
+        </div>
         {/* Cinematic Full-Width Image */}
         <div className="w-full overflow-hidden border-4 border-black bg-neutral-100 relative mb-10">
              {/* Hover Zoom Effect */}
@@ -544,15 +543,11 @@ const PublicationCard = ({ pub }) => {
                 alt={pub.title} 
                 className="w-full h-auto object-contain group-hover:scale-105 transition-all duration-700 ease-out"
             />
-            {/* Floating Badge */}
-            <div className="absolute top-0 left-0 bg-red-600 text-white px-6 py-3 text-sm md:text-base font-black uppercase tracking-widest border-b-4 border-r-4 border-black z-10">
-                {pub.abbr}
-            </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-9">
-                <h3 className="text-4xl md:text-5xl font-black mb-4 leading-[0.9] text-black group-hover:text-red-600 transition-colors uppercase">{pub.title}</h3>
+                <h3 className="text-3xl sm:text-4xl md:text-5xl font-black mb-4 leading-[0.9] text-black group-hover:text-red-600 transition-colors uppercase">{pub.title}</h3>
                 <p className="text-xl text-neutral-600 mb-6 font-medium">{pub.authors}</p>
                 <p className="text-neutral-500 text-base italic pl-6 border-l-4 border-red-600 max-w-3xl">{pub.previewDesc}</p>
             </div>
@@ -560,10 +555,12 @@ const PublicationCard = ({ pub }) => {
             <div className="lg:col-span-3 flex flex-col justify-between items-end h-full">
                 <span className="text-6xl font-black text-neutral-200 group-hover:text-black transition-colors select-none">{pub.year}</span>
                 
-                <div className="flex flex-wrap justify-end gap-3 mt-8">
-                    {pub.links?.pdf && <button onClick={(e) => {e.stopPropagation(); window.open(pub.links.pdf)}} className="px-6 py-3 border-2 border-black text-xs font-bold hover:bg-black hover:text-white transition-colors uppercase">PDF</button>}
-                    {pub.links?.html && <button onClick={(e) => {e.stopPropagation(); window.open(pub.links.html)}} className="px-6 py-3 border-2 border-black text-xs font-bold hover:bg-black hover:text-white transition-colors uppercase">WEB</button>}
-                    {pub.detailsFile && (
+                <div className="flex flex-col items-end gap-3 mt-8">
+                    <div className="flex gap-3">
+                        {pub.links?.pdf && <button onClick={(e) => {e.stopPropagation(); window.open(pub.links.pdf)}} className="px-6 py-3 border-2 border-black text-xs font-bold hover:bg-black hover:text-white transition-colors uppercase">PDF</button>}
+                        {pub.links?.html && <button onClick={(e) => {e.stopPropagation(); window.open(pub.links.html)}} className="px-6 py-3 border-2 border-black text-xs font-bold hover:bg-black hover:text-white transition-colors uppercase">WEB</button>}
+                    </div>
+                    {detailsUrl && (
                         <button className="flex items-center gap-2 text-xs font-bold bg-black text-white border-2 border-black hover:bg-red-600 hover:border-red-600 px-6 py-3 transition-all">
                             DETAILS <ArrowRight size={14} />
                         </button>
@@ -837,7 +834,7 @@ export default function App() {
         {/* News Section - Horizontal Layout with Swiss Cards */}
         <section id="news" className="py-24 border-t-4 border-black bg-neutral-50">
             <div className="max-w-7xl mx-auto px-6 md:px-12">
-                <div className="flex justify-between items-end mb-12">
+                <div className="flex flex-wrap justify-between items-end mb-12">
                     <SectionHeader title="Latest News" number="1" />
                     <div className="flex gap-0 mb-12">
                         <button onClick={() => scrollNews('left')} className="w-14 h-14 border-2 border-black flex items-center justify-center hover:bg-black hover:text-white transition-colors border-r-0"><ChevronLeft size={24}/></button>
@@ -846,7 +843,7 @@ export default function App() {
                 </div>
                 <div ref={newsRef} className="flex gap-8 overflow-x-auto pb-8 scrollbar-hide snap-x snap-mandatory px-1" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
                     {newsItems.map((item, i) => (
-                        <div key={i} className="min-w-[350px] snap-start flex flex-col justify-between p-8 bg-white border-2 border-black hover:bg-red-600 hover:border-red-600 hover:text-white transition-all duration-300 group h-[240px] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-[4px] hover:translate-y-[4px]">
+                        <div key={i} className="w-full max-w-[350px] shrink-0 snap-start flex flex-col justify-between p-6 sm:p-8 bg-white border-2 border-black hover:bg-red-600 hover:border-red-600 hover:text-white transition-all duration-300 group min-h-[240px] shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-[4px] hover:translate-y-[4px]">
                             <p className="text-xl font-bold leading-snug">{renderNewsContent(item.content)}</p>
                             <div className="flex items-center justify-between mt-4 pt-4 border-t-2 border-black/10 group-hover:border-white/20">
                                 <span className="text-xs font-mono font-bold uppercase tracking-wider">{item.date}</span>
@@ -860,7 +857,7 @@ export default function App() {
 
         {/* Selected Papers */}
         <section id="selected-papers" className="py-24 px-6 md:px-12 max-w-7xl mx-auto">
-            <div className="flex justify-between items-baseline mb-4">
+            <div className="flex flex-wrap justify-between items-baseline mb-4">
                 <SectionHeader title="Selected Works" number="2" />
                 <a href="/research" className="text-sm font-bold uppercase border-b-2 border-black hover:bg-black hover:text-white px-2 transition-all pb-1">View All</a>
             </div>
@@ -874,10 +871,10 @@ export default function App() {
         {/* Blogs */}
         <section id="blogs" className="py-24 px-6 md:px-12 bg-black text-white">
              <div className="max-w-7xl mx-auto">
-                <div className="flex justify-between items-baseline mb-16">
+                <div className="flex flex-wrap justify-between items-baseline gap-y-4 mb-16">
                     <div className="flex items-center gap-6">
                          <div className="bg-white text-black w-12 h-12 flex items-center justify-center font-mono text-lg font-bold">03</div>
-                         <h2 className="text-5xl font-bold tracking-tighter uppercase">Writings</h2>
+                         <h2 className="text-3xl sm:text-5xl font-bold tracking-tighter uppercase">Writings</h2>
                     </div>
                     <a href="/writings" className="text-sm font-bold uppercase border-b-2 border-white hover:bg-white hover:text-black px-2 transition-all pb-1">Archive</a>
                 </div>

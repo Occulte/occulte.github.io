@@ -1,3 +1,4 @@
+- 2026-12-17：Our work [LEGO-SAM: Segment Any LEGO Model through Chain of Disassembly](https://zzzhy03.github.io/lego-sam/) was accepted to ICLR 2027!
 - 2025-9-19：Our work LEGO Maker: Autoregressive Image-Conditioned LEGO Model Creation is accepted to SIGGRAPH Asia 2025!
 - 2024-11-24：Our work [Learn to Create Simple LEGO® Micro Buildings](https://dlnext.acm.org/doi/10.1145/3687755) is accepted to SIGGRAPH Asia 2024!
 - 2024-7-28：Our work [Creating LEGO® Figurines from Single Images](https://dl.acm.org/doi/10.1145/3658167) is accepted to SIGGRAPH 2024!
